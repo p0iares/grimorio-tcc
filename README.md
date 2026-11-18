@@ -1,12 +1,12 @@
 # Grimório: uma plataforma web para geração de livros-jogo com LLMs guiada por grafos de entidades
 
-> 🚧 **Em desenvolvimento.** Trabalho de Conclusão de Curso, com entrega prevista para maio de 2027.
+> 🚧 **Em desenvolvimento.** Trabalho de Conclusão de Curso, minha entrega está prevista para maio de 2027.
 
 ## Sobre o projeto
 
 Livros-jogo são histórias em que o leitor decide o rumo da narrativa: a cada página ele escolhe uma opção e é levado a uma continuação diferente, até chegar a um dos finais possíveis.
 
-O **Grimório** é uma plataforma web em que essas histórias **não são escritas de antemão**. O usuário descreve uma ideia em texto livre, e um modelo de linguagem de grande escala (LLM) cria a aventura **cena a cena**, à medida que o jogador faz suas escolhas.
+O **Grimório** é uma plataforma web em que essas histórias **são do próprio usuário**. O usuário descreve uma ideia em texto livre, e um modelo de linguagem de grande escala (LLM) cria a aventura **cena a cena**, à medida que o jogador faz suas escolhas.
 
 O desafio é que LLMs, sozinhos, tendem a **se perder** em histórias longas e interativas: esquecem personagens, contradizem acontecimentos anteriores e não sabem a hora de terminar. Este trabalho investiga como dar **estrutura** à geração para manter a história **coerente** e **finita**.
 
@@ -46,9 +46,9 @@ O desafio é que LLMs, sozinhos, tendem a **se perder** em histórias longas e i
 
 ## Contexto acadêmico
 
-Trabalho de Conclusão de Curso em **[CURSO]**, **[FACULDADE]**.
+Trabalho de Conclusão de Curso em **Ciência da Computação**, **cursada na Universidade Federal Rural do Rio de Janeiro (UFRRJ)**.
 
-- **Autor:** [SEU NOME]
+- **Autor:** Pedro Poiares Barros
 - **Orientador:** Prof. Filipe Braida
 
 ## Licença
