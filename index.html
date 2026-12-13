@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grimório</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap">
+  <style>
+    body {
+      margin: 0;
+      background: #1c1712;
+      color: #2b2118;
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 20px;
+    }
+    .livro {
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 48px 56px;
+      background: #f4ecd8;
+      border-radius: 6px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    }
+    h1 {
+      font-family: 'Cinzel', Georgia, serif;
+      text-align: center;
+      color: #7a2e1d;
+      margin-top: 0;
+      letter-spacing: 2px;
+    }
+    .subtitulo { text-align: center; font-style: italic; color: #6b5a45; margin-top: -10px; }
+    textarea, input, select {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 100px;
+      padding: 12px;
+      font-family: inherit;
+      font-size: 18px;
+      background: #fbf6ea;
+      border: 1px solid #c9b896;
+      border-radius: 4px;
+    }
+    input, select { min-height: 0; padding: 10px 12px; }
+    .campo { margin-top: 18px; }
+    .campo label { display: block; font-weight: 600; margin-bottom: 4px; }
+    .campo .dica { display: block; font-size: 16px; font-style: italic; color: #6b5a45; margin-bottom: 6px; }
+    details { margin-top: 24px; border-top: 1px solid #c9b896; padding-top: 12px; }
+    summary { cursor: pointer; font-weight: 600; color: #7a2e1d; }
+    .opcional { font-size: 16px; font-style: italic; color: #6b5a45; margin: 8px 0 0; }
+    button {
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      padding: 14px 18px;
+      font-family: inherit;
+      font-size: 18px;
+      text-align: left;
+      color: #2b2118;
+      background: #e8dcc0;
+      border: 1px solid #b89f72;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover { background: #dccb9f; }
+    button.principal { text-align: center; background: #7a2e1d; color: #f4ecd8; border: none; }
+    button.principal:hover { background: #943a26; }
+    .cena p { line-height: 1.6; }
+    .cena + .cena { border-top: 1px solid #c9b896; margin-top: 24px; padding-top: 8px; }
+    .escolha-feita { font-style: italic; color: #7a2e1d; }
+    .carregando { text-align: center; font-style: italic; color: #6b5a45; }
+    .fim { text-align: center; font-family: 'Cinzel', Georgia, serif; color: #7a2e1d; font-size: 28px; }
+  </style>
+</head>
+<body>
+  <div class="livro">
+    <h1>Grimório</h1>
+    <p class="subtitulo">Livros-jogo escritos enquanto você joga</p>
+
+    <div id="inicio">
+      <div class="campo">
+        <label for="ideia">A ideia da sua história</label>
+        <textarea id="ideia" placeholder="Ex.: Um farol abandonado que acende sozinho toda noite..."></textarea>
+      </div>
+
+      <details>
+        <summary>Deixar a história com a sua cara (opcional)</summary>
+        <p class="opcional">Preencha o que quiser. O que ficar em branco, o narrador decide.</p>
+
+        <div class="campo">
+          <label for="genero">Gênero e tom</label>
+          <span class="dica">Ex.: fantasia sombria, mistério leve, ficção científica cômica</span>
+          <input id="genero">
+        </div>
+        <div class="campo">
+          <label for="cenario">Onde e quando</label>
+          <span class="dica">Ex.: uma cidade portuária em 1890, uma estação espacial abandonada</span>
+          <input id="cenario">
+        </div>
+        <div class="campo">
+          <label for="protagonista">Quem é você</label>
+          <span class="dica">Ex.: uma aprendiz de relojoeiro que esconde um segredo</span>
+          <input id="protagonista">
+        </div>
+        <div class="campo">
+          <label for="objetivo">O que você quer</label>
+          <span class="dica">Ex.: descobrir quem sabotou o farol</span>
+          <input id="objetivo">
+        </div>
+        <div class="campo">
+          <label for="conflito">O que está no caminho</label>
+          <span class="dica">Ex.: a guilda dos faroleiros, o próprio mar</span>
+          <input id="conflito">
+        </div>
+        <div class="campo">
+          <label for="detalhe">Um detalhe único</label>
+          <span class="dica">Ex.: as gaivotas da cidade falam, mas só mentem</span>
+          <input id="detalhe">
+        </div>
+        <div class="campo">
+          <label for="duracao">Duração</label>
+          <select id="duracao">
+            <option value="curta">Curta (cerca de 6 cenas)</option>
+            <option value="media" selected>Média (cerca de 10 cenas)</option>
+            <option value="longa">Longa (cerca de 16 cenas)</option>
+          </select>
+        </div>
+      </details>
+
+      <button class="principal" onclick="comecar()">Começar a aventura</button>
+    </div>
+
+    <div id="historia"></div>
+    <div id="escolhas"></div>
+  </div>
+
+  <script>
+    let jogoId = null;
+
+    async function comecar() {
+      const ideia = document.getElementById("ideia").value.trim();
+      if (!ideia) return;
+      // Junta as respostas da ficha (as em branco vão vazias e a IA decide)
+      const ficha = { ideia: ideia };
+      for (const campo of ["genero", "cenario", "protagonista", "objetivo", "conflito", "detalhe", "duracao"]) {
+        ficha[campo] = document.getElementById(campo).value.trim();
+      }
+      document.getElementById("inicio").style.display = "none";
+      const resposta = await chamarServidor("/novo", ficha);
+      jogoId = resposta.jogo_id;
+      mostrarCena(resposta);
+    }
+
+    async function escolher(texto) {
+      const marcacao = document.createElement("p");
+      marcacao.className = "escolha-feita";
+      marcacao.textContent = "Você escolheu: " + texto;
+      document.getElementById("historia").appendChild(marcacao);
+      const resposta = await chamarServidor("/escolher", { jogo_id: jogoId, escolha: texto });
+      mostrarCena(resposta);
+    }
+
+    async function chamarServidor(endereco, dados) {
+      const escolhas = document.getElementById("escolhas");
+      escolhas.innerHTML = '<p class="carregando">O narrador está escrevendo...</p>';
+      const resposta = await fetch(endereco, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dados),
+      });
+      return await resposta.json();
+    }
+
+    function mostrarCena(resposta) {
+      const cena = document.createElement("div");
+      cena.className = "cena";
+      for (const paragrafo of resposta.cena.split("\n")) {
+        if (paragrafo.trim()) {
+          const p = document.createElement("p");
+          p.textContent = paragrafo;
+          cena.appendChild(p);
+        }
+      }
+      document.getElementById("historia").appendChild(cena);
+
+      const escolhas = document.getElementById("escolhas");
+      escolhas.innerHTML = "";
+      if (resposta.fim) {
+        escolhas.innerHTML = '<p class="fim">Fim</p>';
+        return;
+      }
+      for (const texto of resposta.escolhas) {
+        const botao = document.createElement("button");
+        botao.textContent = texto;
+        botao.onclick = () => escolher(texto);
+        escolhas.appendChild(botao);
+      }
+      cena.scrollIntoView({ behavior: "smooth" });
+    }
+  </script>
+</body>
+</html>
