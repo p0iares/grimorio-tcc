@@ -1,6 +1,6 @@
 # Grimório: uma plataforma web para geração de livros-jogo com LLMs guiada por grafos de entidades
 
-> 🚧 **Em desenvolvimento.** Trabalho de Conclusão de Curso, minha entrega está prevista para maio de 2027.
+> 🚧 **Em desenvolvimento.** Trabalho de Conclusão de Curso, entrega prevista para março de 2027.
 
 ## Sobre o projeto
 
@@ -42,7 +42,29 @@ O desafio é que LLMs, sozinhos, tendem a **se perder** em histórias longas e i
 
 ## Como rodar
 
-*Em breve.* As instruções serão adicionadas conforme o projeto avançar.
+Precisa de Python 3.11+ e do [Ollama](https://ollama.com) com o modelo `llama3.1` (`ollama pull llama3.1`).
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+uvicorn grimorio.main:app --reload   # site em http://localhost:8000
+pytest                               # testes (não precisam do Ollama)
+```
+
+### Estrutura do código
+
+| Arquivo | O que faz |
+|---|---|
+| `grimorio/main.py` | Servidor do site (FastAPI): recebe os pedidos da página |
+| `grimorio/motor.py` | Motor da história: criar, escolher, voltar a uma cena |
+| `grimorio/banco.py` | Banco SQLite: o **grafo de cenas** (cenas = nós, escolhas = arestas) |
+| `grimorio/regras.py` | Regras do narrador, ficha da história e montagem das mensagens |
+| `grimorio/validacao.py` | Regras que o código garante na resposta da IA |
+| `grimorio/llm.py` | Conversa com a IA (Ollama) e uma IA falsa para testes |
+| `index.html` | A página do jogo |
+| `tests/` | Testes automáticos |
 
 ## Contexto acadêmico
 

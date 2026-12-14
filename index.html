@@ -69,6 +69,20 @@
     .escolha-feita { font-style: italic; color: #7a2e1d; }
     .carregando { text-align: center; font-style: italic; color: #6b5a45; }
     .fim { text-align: center; font-family: 'Cinzel', Georgia, serif; color: #7a2e1d; font-size: 28px; }
+    .cena-passada { border-top: 1px solid #c9b896; padding-top: 8px; margin-top: 20px; }
+    .cabeca-cena { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .numero { font-family: 'Cinzel', Georgia, serif; font-size: 15px; letter-spacing: 1px; color: #8a7556; }
+    button.voltar {
+      display: inline-block; width: auto; margin: 0; padding: 4px 12px;
+      font-size: 15px; text-align: center; background: transparent; color: #7a2e1d; border: 1px solid #c9b896;
+    }
+    button.voltar:hover { background: #ecdfc2; }
+    .cena.cena-atual { border-top: 2px solid #7a2e1d; padding-top: 8px; margin-top: 28px; }
+    .explorada { font-size: 15px; font-style: italic; color: #8a7556; }
+    .barra { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    button.nova { display: inline-block; width: auto; margin: 0; padding: 6px 14px; font-size: 15px; text-align: center; }
+    .erro { color: #8b1e1e; background: #f6dcd3; border: 1px solid #d9a99a; padding: 10px 14px; border-radius: 4px; }
+    .dica-fim { text-align: center; font-style: italic; color: #6b5a45; }
   </style>
 </head>
 <body>
@@ -129,72 +143,177 @@
       <button class="principal" onclick="comecar()">Começar a aventura</button>
     </div>
 
-    <div id="historia"></div>
-    <div id="escolhas"></div>
+    <div id="jogo" style="display:none">
+      <div class="barra">
+        <span class="numero" id="progresso"></span>
+        <button class="nova" onclick="novaAventura()">Nova aventura</button>
+      </div>
+      <div id="historia"></div>
+      <div id="escolhas"></div>
+    </div>
   </div>
 
   <script>
-    let jogoId = null;
+    // ── Quem é o jogador: um código guardado no navegador (o apelido vem depois) ──
+    function idDoJogador() {
+      let id = null;
+      try { id = localStorage.getItem("grimorio-jogador"); } catch (e) {}
+      if (!id) {
+        id = crypto.randomUUID();
+        try { localStorage.setItem("grimorio-jogador", id); } catch (e) {}
+      }
+      return id;
+    }
+    const JOGADOR = idDoJogador();
 
-    async function comecar() {
+    // A aventura atual fica no endereço da página (#id), para poder recarregar e continuar
+    let aventuraId = location.hash.slice(1) || null;
+
+    async function chamarServidor(metodo, endereco, dados) {
+      const escolhas = document.getElementById("escolhas");
+      escolhas.innerHTML = '<p class="carregando">O narrador está escrevendo...</p>';
+      const resposta = await fetch(endereco, {
+        method: metodo,
+        headers: { "Content-Type": "application/json", "X-Jogador": JOGADOR },
+        body: dados ? JSON.stringify(dados) : undefined,
+      });
+      const corpo = await resposta.json();
+      if (!resposta.ok) throw new Error(corpo.erro || "Algo deu errado.");
+      return corpo;
+    }
+
+    async function executar(acao) {
+      try {
+        mostrar(await acao());
+      } catch (erro) {
+        const escolhas = document.getElementById("escolhas");
+        escolhas.innerHTML = "";
+        const p = document.createElement("p");
+        p.className = "erro";
+        p.textContent = erro.message;
+        escolhas.appendChild(p);
+      }
+    }
+
+    // ── Ações ──
+
+    function comecar() {
       const ideia = document.getElementById("ideia").value.trim();
       if (!ideia) return;
-      // Junta as respostas da ficha (as em branco vão vazias e a IA decide)
       const ficha = { ideia: ideia };
       for (const campo of ["genero", "cenario", "protagonista", "objetivo", "conflito", "detalhe", "duracao"]) {
         ficha[campo] = document.getElementById(campo).value.trim();
       }
+      abrirJogo();
+      executar(() => chamarServidor("POST", "/api/aventuras", ficha));
+    }
+
+    function escolher(escolhaId) {
+      executar(() => chamarServidor("POST", `/api/aventuras/${aventuraId}/escolher`, { escolha_id: escolhaId }));
+    }
+
+    function voltarPara(cenaId) {
+      executar(() => chamarServidor("POST", `/api/aventuras/${aventuraId}/ir`, { cena_id: cenaId }));
+    }
+
+    function novaAventura() {
+      aventuraId = null;
+      history.replaceState(null, "", location.pathname);
+      document.getElementById("jogo").style.display = "none";
+      document.getElementById("inicio").style.display = "block";
+    }
+
+    function abrirJogo() {
       document.getElementById("inicio").style.display = "none";
-      const resposta = await chamarServidor("/novo", ficha);
-      jogoId = resposta.jogo_id;
-      mostrarCena(resposta);
+      document.getElementById("jogo").style.display = "block";
+      document.getElementById("historia").innerHTML = "";
     }
 
-    async function escolher(texto) {
-      const marcacao = document.createElement("p");
-      marcacao.className = "escolha-feita";
-      marcacao.textContent = "Você escolheu: " + texto;
-      document.getElementById("historia").appendChild(marcacao);
-      const resposta = await chamarServidor("/escolher", { jogo_id: jogoId, escolha: texto });
-      mostrarCena(resposta);
-    }
+    // ── Mostrar a história ──
 
-    async function chamarServidor(endereco, dados) {
-      const escolhas = document.getElementById("escolhas");
-      escolhas.innerHTML = '<p class="carregando">O narrador está escrevendo...</p>';
-      const resposta = await fetch(endereco, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(dados),
-      });
-      return await resposta.json();
-    }
-
-    function mostrarCena(resposta) {
-      const cena = document.createElement("div");
-      cena.className = "cena";
-      for (const paragrafo of resposta.cena.split("\n")) {
-        if (paragrafo.trim()) {
+    function paragrafos(texto, destino) {
+      for (const linha of texto.split("\n")) {
+        if (linha.trim()) {
           const p = document.createElement("p");
-          p.textContent = paragrafo;
-          cena.appendChild(p);
+          p.textContent = linha;
+          destino.appendChild(p);
         }
       }
-      document.getElementById("historia").appendChild(cena);
+    }
+
+    function cabecalho(numero, cenaId) {
+      const cabeca = document.createElement("div");
+      cabeca.className = "cabeca-cena";
+      const n = document.createElement("span");
+      n.className = "numero";
+      n.textContent = "Cena " + numero;
+      cabeca.appendChild(n);
+      if (cenaId) {
+        const botao = document.createElement("button");
+        botao.className = "voltar";
+        botao.textContent = "↺ voltar aqui";
+        botao.title = "Voltar para esta cena e fazer outra escolha";
+        botao.onclick = () => voltarPara(cenaId);
+        cabeca.appendChild(botao);
+      }
+      return cabeca;
+    }
+
+    function mostrar(jogo) {
+      aventuraId = jogo.aventura_id;
+      history.replaceState(null, "", "#" + aventuraId);
+      document.getElementById("progresso").textContent =
+        `Cena ${jogo.cena.numero} de cerca de ${jogo.total_de_cenas}`;
+
+      const historia = document.getElementById("historia");
+      historia.innerHTML = "";
+
+      // as cenas anteriores do caminho, cada uma com "voltar aqui"
+      for (const passo of jogo.caminho) {
+        const bloco = document.createElement("div");
+        bloco.className = "cena cena-passada";
+        bloco.appendChild(cabecalho(passo.numero, passo.cena_id));
+        paragrafos(passo.texto, bloco);
+        const feita = document.createElement("p");
+        feita.className = "escolha-feita";
+        feita.textContent = "Você escolheu: " + passo.escolha_feita;
+        bloco.appendChild(feita);
+        historia.appendChild(bloco);
+      }
+
+      // a cena atual
+      const atual = document.createElement("div");
+      atual.className = "cena cena-atual";
+      atual.appendChild(cabecalho(jogo.cena.numero, null));
+      paragrafos(jogo.cena.texto, atual);
+      historia.appendChild(atual);
 
       const escolhas = document.getElementById("escolhas");
       escolhas.innerHTML = "";
-      if (resposta.fim) {
-        escolhas.innerHTML = '<p class="fim">Fim</p>';
-        return;
+      if (jogo.cena.final) {
+        escolhas.innerHTML = '<p class="fim">Fim</p>' +
+          '<p class="dica-fim">Use “↺ voltar aqui” em qualquer cena para seguir outro caminho.</p>';
+      } else {
+        for (const e of jogo.escolhas) {
+          const botao = document.createElement("button");
+          botao.textContent = e.texto;
+          if (e.explorada) {
+            const marca = document.createElement("span");
+            marca.className = "explorada";
+            marca.textContent = "  · já explorada";
+            botao.appendChild(marca);
+          }
+          botao.onclick = () => escolher(e.id);
+          escolhas.appendChild(botao);
+        }
       }
-      for (const texto of resposta.escolhas) {
-        const botao = document.createElement("button");
-        botao.textContent = texto;
-        botao.onclick = () => escolher(texto);
-        escolhas.appendChild(botao);
-      }
-      cena.scrollIntoView({ behavior: "smooth" });
+      atual.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // Se a página abriu com uma aventura no endereço, continua de onde parou
+    if (aventuraId) {
+      abrirJogo();
+      executar(() => chamarServidor("GET", `/api/aventuras/${aventuraId}`));
     }
   </script>
 </body>
