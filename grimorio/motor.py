@@ -64,11 +64,10 @@ class Motor:
     def criar_aventura(self, ficha: Ficha, jogador_id):
         if len(ficha.ideia.strip()) < 10:
             raise ErroDaHistoria("Descreva a ideia com um pouco mais de detalhe.")
-        total = config.CENAS_POR_DURACAO.get(ficha.duracao, config.CENAS_POR_DURACAO["media"])
-        aventura = Aventura(novo_id(), ficha.model_dump(), total, jogador_id)
+        aventura = Aventura(novo_id(), ficha.model_dump(), jogador_id)
 
-        mensagens = montar_mensagens(ficha, caminho=[], escolha_atual=None, numero_da_cena=1, total_de_cenas=total)
-        resposta = self._gerar(mensagens, numero_da_cena=1, total_de_cenas=total)
+        mensagens = montar_mensagens(ficha, caminho=[], escolha_atual=None, numero_da_cena=1)
+        resposta = self._gerar(mensagens, numero_da_cena=1)
 
         cena = self._nova_cena(resposta, aventura.id, numero=1)
         aventura.cena_inicial_id = cena.id
@@ -124,18 +123,45 @@ class Motor:
             self.banco.mover_jogador(aventura_id, jogador_id, cena_id)
         return self.ver(aventura_id, jogador_id)
 
+    # ── Mapa da história (o grafo de cenas inteiro) ──
+
+    def mapa(self, aventura_id, jogador_id):
+        """Todos os nós (cenas) e arestas (escolhas) da aventura, e o caminho do jogador.
+
+        Arestas sem destino são escolhas que ninguém explorou ainda: o mapa mostra
+        esses "ramos possíveis" para o jogador saber onde ainda há história a descobrir.
+        """
+        visao = self.ver(aventura_id, jogador_id)
+        cenas = self.banco.todas_as_cenas(aventura_id)
+        return {
+            "cenas": [
+                {"id": c.id, "numero": c.numero, "final": c.final, "pai": c.cena_pai_id, "texto": c.texto}
+                for c in cenas
+            ],
+            "escolhas": [
+                {"id": e.id, "de": c.id, "para": e.cena_destino_id, "texto": e.texto}
+                for c in cenas for e in c.escolhas
+            ],
+            "caminho": [c.id for c in visao.caminho],
+            "atual": visao.cena.id,
+        }
+
+    # ── Biblioteca ──
+
+    def biblioteca(self):
+        return self.banco.listar_aventuras()
+
     # ── Por dentro ──
 
     def _gerar_proxima(self, visao, escolha):
         ficha = Ficha(**visao.aventura.ficha)
         numero = visao.cena.numero + 1
-        total = visao.aventura.total_de_cenas
         caminho = [
             (c.texto, [e.texto for e in c.escolhas], feita if feita is not None else escolha.texto)
             for c, feita in zip(visao.caminho, visao.caminho_escolhas)
         ]
-        mensagens = montar_mensagens(ficha, caminho, escolha.texto, numero, total)
-        resposta = self._gerar(mensagens, numero, total)
+        mensagens = montar_mensagens(ficha, caminho, escolha.texto, numero)
+        resposta = self._gerar(mensagens, numero)
 
         nova = self._nova_cena(resposta, visao.aventura.id, numero, pai=visao.cena.id, origem=escolha.id)
         try:
@@ -147,14 +173,14 @@ class Motor:
             return self.banco.buscar_escolha(escolha.id).cena_destino_id
         return nova.id
 
-    def _gerar(self, mensagens, numero_da_cena, total_de_cenas):
+    def _gerar(self, mensagens, numero_da_cena):
         """Pede a cena à IA e valida. Se vier errada, pede de novo mandando os erros."""
         conversa = list(mensagens)
         erros = []
         for tentativa in range(config.NOVAS_TENTATIVAS + 1):
             try:
                 resposta = CenaDaIA.model_validate(self.ia.gerar(conversa))
-                erros = validar_cena(resposta, numero_da_cena, total_de_cenas)
+                erros = validar_cena(resposta, numero_da_cena)
             except ErroDaIA as erro:
                 erros = [str(erro)]
             except ValidationError as erro:

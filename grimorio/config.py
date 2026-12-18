@@ -13,5 +13,6 @@ TEMPERATURA = 0.8
 # Quantas vezes pedir de novo quando a resposta da IA vem errada
 NOVAS_TENTATIVAS = 2
 
-# Duração da história, em número de cenas
-CENAS_POR_DURACAO = {"curta": 6, "media": 10, "longa": 16}
+# Tamanho da "memória de curto prazo" da IA, em tokens (o padrão do Ollama é pequeno).
+# A história não tem mais número fixo de cenas, então o caminho pode ficar longo.
+CONTEXTO = 8192

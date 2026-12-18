@@ -52,7 +52,7 @@ def para_json(v: Visao):
     """O que a página recebe."""
     return {
         "aventura_id": v.aventura.id,
-        "total_de_cenas": v.aventura.total_de_cenas,
+        "ideia": v.aventura.ficha.get("ideia", ""),
         "cena": {"id": v.cena.id, "numero": v.cena.numero, "texto": v.cena.texto, "final": v.cena.final},
         "escolhas": [{"id": e.id, "texto": e.texto, "explorada": e.cena_destino_id is not None}
                      for e in v.cena.escolhas],
@@ -60,6 +60,26 @@ def para_json(v: Visao):
         "caminho": [{"cena_id": c.id, "numero": c.numero, "texto": c.texto, "escolha_feita": feita}
                     for c, feita in zip(v.caminho[:-1], v.caminho_escolhas[:-1])],
     }
+
+
+@app.get("/api/aventuras")
+def biblioteca(motor: MotorDep):
+    return [
+        {
+            "aventura_id": item["aventura"].id,
+            "ideia": item["aventura"].ficha.get("ideia", ""),
+            "genero": item["aventura"].ficha.get("genero", ""),
+            "cenas_exploradas": item["cenas_exploradas"],
+            "finais": item["finais"],
+            "criada_em": item["criada_em"],
+        }
+        for item in motor.biblioteca()
+    ]
+
+
+@app.get("/api/aventuras/{aventura_id}/mapa")
+def mapa(aventura_id: str, motor: MotorDep, jogador: Jogador):
+    return motor.mapa(aventura_id, jogador)
 
 
 @app.post("/api/aventuras")

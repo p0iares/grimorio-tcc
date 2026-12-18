@@ -21,7 +21,6 @@ ESQUEMA = """
 CREATE TABLE IF NOT EXISTS aventuras (
     id TEXT PRIMARY KEY,
     ficha TEXT NOT NULL,              -- as respostas do formulário, em JSON
-    total_de_cenas INTEGER NOT NULL,
     criada_por TEXT NOT NULL,
     cena_inicial_id TEXT,
     criada_em TEXT DEFAULT CURRENT_TIMESTAMP
@@ -83,7 +82,6 @@ class Cena:
 class Aventura:
     id: str
     ficha: dict
-    total_de_cenas: int
     criada_por: str
     cena_inicial_id: str | None = None
 
@@ -94,6 +92,14 @@ class Banco:
         self.conexao.row_factory = sqlite3.Row
         self.conexao.execute("PRAGMA foreign_keys = ON")
         self.conexao.executescript(ESQUEMA)
+        self._atualizar_banco_antigo()
+
+    def _atualizar_banco_antigo(self):
+        """Bancos criados antes do fim por demanda têm a coluna total_de_cenas. Ela sai."""
+        colunas = {linha["name"] for linha in self.conexao.execute("PRAGMA table_info(aventuras)")}
+        if "total_de_cenas" in colunas:
+            self.conexao.execute("ALTER TABLE aventuras DROP COLUMN total_de_cenas")
+            self.conexao.commit()
 
     def transacao(self):
         """Use com `with`: grava tudo no final, ou desfaz tudo se der erro."""
@@ -103,15 +109,15 @@ class Banco:
 
     def salvar_aventura(self, a):
         self.conexao.execute(
-            "INSERT INTO aventuras (id, ficha, total_de_cenas, criada_por, cena_inicial_id) VALUES (?,?,?,?,?)",
-            (a.id, json.dumps(a.ficha, ensure_ascii=False), a.total_de_cenas, a.criada_por, a.cena_inicial_id),
+            "INSERT INTO aventuras (id, ficha, criada_por, cena_inicial_id) VALUES (?,?,?,?)",
+            (a.id, json.dumps(a.ficha, ensure_ascii=False), a.criada_por, a.cena_inicial_id),
         )
 
     def buscar_aventura(self, aventura_id):
         linha = self.conexao.execute("SELECT * FROM aventuras WHERE id = ?", (aventura_id,)).fetchone()
         if not linha:
             return None
-        return Aventura(linha["id"], json.loads(linha["ficha"]), linha["total_de_cenas"], linha["criada_por"],
+        return Aventura(linha["id"], json.loads(linha["ficha"]), linha["criada_por"],
                         linha["cena_inicial_id"])
 
     # ── Cenas (nós) e escolhas (arestas) ──
@@ -169,6 +175,25 @@ class Banco:
         ids = self.conexao.execute("SELECT id FROM cenas WHERE aventura_id = ? ORDER BY numero, criada_em",
                                    (aventura_id,))
         return [self.buscar_cena(linha["id"]) for linha in ids]
+
+    def listar_aventuras(self):
+        """Todas as aventuras, das mais novas para as mais antigas, com alguns números."""
+        linhas = self.conexao.execute(
+            """SELECT a.*,
+                      (SELECT COUNT(*) FROM cenas c WHERE c.aventura_id = a.id) AS cenas_exploradas,
+                      (SELECT COUNT(*) FROM cenas c WHERE c.aventura_id = a.id AND c.final = 1) AS finais
+               FROM aventuras a ORDER BY a.criada_em DESC, a.rowid DESC"""
+        )
+        return [
+            {
+                "aventura": Aventura(l["id"], json.loads(l["ficha"]), l["criada_por"],
+                                     l["cena_inicial_id"]),
+                "criada_em": l["criada_em"],
+                "cenas_exploradas": l["cenas_exploradas"],
+                "finais": l["finais"],
+            }
+            for l in linhas
+        ]
 
     # ── Estado do jogador ──
 

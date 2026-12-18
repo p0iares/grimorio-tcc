@@ -25,7 +25,7 @@ class Ollama:
                     "model": config.MODELO,
                     "messages": mensagens,
                     "format": FORMATO_DA_CENA,  # obriga a resposta a seguir o molde
-                    "options": {"temperature": config.TEMPERATURA},
+                    "options": {"temperature": config.TEMPERATURA, "num_ctx": config.CONTEXTO},
                     "stream": False,
                 },
                 timeout=300,

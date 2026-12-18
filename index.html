@@ -1323,14 +1323,6 @@
               <span class="dica">as gaivotas da cidade falam, mas só mentem…</span>
               <input id="detalhe">
             </div>
-            <div class="campo">
-              <label for="duracao">Duração</label>
-              <select id="duracao">
-                <option value="curta">Curta, cerca de 6 cenas</option>
-                <option value="media" selected>Média, cerca de 10 cenas</option>
-                <option value="longa">Longa, cerca de 16 cenas</option>
-              </select>
-            </div>
           </details>
 
           <div class="selar">
@@ -1610,7 +1602,7 @@
       const ideia = $("ideia").value.trim();
       if (!ideia) { $("ideia").focus(); return; }
       const ficha = { ideia: ideia };
-      for (const campo of ["genero", "cenario", "protagonista", "objetivo", "conflito", "detalhe", "duracao"]) {
+      for (const campo of ["genero", "cenario", "protagonista", "objetivo", "conflito", "detalhe"]) {
         ficha[campo] = $(campo).value.trim();
       }
       for (const tela of ["tela-nova", "tela-biblioteca"]) $(tela).classList.add("oculto");
@@ -1656,7 +1648,7 @@
       const cenaNova = cenaMostrada !== null && cenaMostrada !== jogo.cena.id;
       cenaMostrada = jogo.cena.id;
 
-      $("progresso").textContent = `Página ${n} de cerca de ${jogo.total_de_cenas}`;
+      $("progresso").textContent = `Página ${n}`;
       $("titulo-corrente").textContent = jogo.ideia || "";
       $("titulo-corrente").title = jogo.ideia || "";
       $("cul-de-lampe").classList.toggle("oculto", jogo.cena.final);

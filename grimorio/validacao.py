@@ -2,28 +2,25 @@
 
 Cada função devolve uma lista de erros. Lista vazia = resposta aprovada.
 Os textos dos erros voltam para a IA na nova tentativa, então são escritos para ela.
+
+Quando a história termina é decisão da IA (não há número fixo de cenas).
+A única trava é que a primeira cena não pode ser o final: sem nenhuma escolha
+do leitor, não haveria jogo.
 """
 
 TAMANHO_MINIMO_DA_CENA = 80
-MARGEM_PARA_FINAL_ANTECIPADO = 2  # a IA pode terminar até 2 cenas antes do previsto
 
 
-def validar_cena(cena, numero_da_cena, total_de_cenas):
+def validar_cena(cena, numero_da_cena):
     erros = []
 
     if len(cena.cena.strip()) < TAMANHO_MINIMO_DA_CENA:
         erros.append(f"o texto da cena está curto demais (mínimo de {TAMANHO_MINIMO_DA_CENA} caracteres)")
 
-    e_a_ultima = numero_da_cena >= total_de_cenas
-    if e_a_ultima and not cena.fim:
-        erros.append(f"esta é a cena {numero_da_cena}, a última: ela precisa ser o final (\"fim\": true)")
-
     if cena.fim:
-        if numero_da_cena < total_de_cenas - MARGEM_PARA_FINAL_ANTECIPADO:
-            erros.append(
-                f"ainda é cedo para terminar: esta é a cena {numero_da_cena} de cerca de {total_de_cenas} "
-                "(\"fim\" deve ser false e a história deve continuar)"
-            )
+        if numero_da_cena == 1:
+            erros.append("a primeira cena não pode ser o final: o leitor ainda não fez nenhuma escolha "
+                         "(\"fim\" deve ser false)")
         if cena.escolhas:
             erros.append("a cena final não pode ter escolhas (\"escolhas\": [])")
         return erros
